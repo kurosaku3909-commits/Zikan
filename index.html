@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>合格Schedule</title>
+  <meta name="description" content="冬休み・平日・休日の受験スケジュールを自動シフト＆時計モードで管理できる学習タイマーアプリ" />
+  <meta name="theme-color" content="#03060c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="合格Schedule" />
+  <meta property="og:title" content="合格Schedule" />
+  <meta property="og:description" content="冬休み・平日・休日の受験スケジュール管理＆時計モードアプリ" />
+  <meta property="og:type" content="website" />
+  <link id="faviconLink" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230f172a'/%3E%3Cstop offset='100%25' stop-color='%23020617'/%3E%3C/linearGradient%3E%3ClinearGradient id='chk' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%234ade80'/%3E%3Cstop offset='100%25' stop-color='%23a3e635'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='8' y='8' width='184' height='184' rx='44' fill='url(%23bg)' stroke='rgba(255,255,255,0.18)' stroke-width='6'/%3E%3Cpath d='M150 74 A 58 58 0 1 0 158 106' fill='none' stroke='%23ffffff' stroke-width='14' stroke-linecap='round'/%3E%3Cpath d='M74 102 L98 126 L160 54' fill='none' stroke='url(%23chk)' stroke-width='15' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="icon.png?v=2" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+JP:wght@400;500;700;800&family=Orbitron:wght@600;800&family=Shippori+Mincho:wght@600;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #03060c;
+      color: #f8fafc;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .cyber-grid {
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      mask-image: radial-gradient(circle at 50% 35%, black 25%, transparent 80%);
+      -webkit-mask-image: radial-gradient(circle at 50% 35%, black 25%, transparent 80%);
+    }
+    .glass-panel {
+      background: linear-gradient(145deg, rgba(18, 26, 44, 0.78), rgba(6, 10, 20, 0.90));
+      backdrop-filter: blur(28px) saturate(165%);
+      -webkit-backdrop-filter: blur(28px) saturate(165%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        0 24px 60px -20px rgba(0, 0, 0, 0.92),
+        0 0 0 1px rgba(255, 255, 255, 0.04) inset,
+        0 1px 0 rgba(255, 255, 255, 0.22) inset;
+    }
+    .bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-size: cover;
+      transition: opacity 0.25s ease, filter 0.25s ease;
+    }
+    /* スケジュール画面専用の幾何学・オーロラ背景（写真・プリセット非表示） */
+    .schedule-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 80% 55% at 50% -10%, rgba(251, 191, 36, 0.22), transparent 65%),
+        radial-gradient(ellipse 60% 50% at 88% 28%, rgba(56, 189, 248, 0.16), transparent 60%),
+        radial-gradient(ellipse 65% 55% at 15% 82%, rgba(16, 185, 129, 0.14), transparent 65%),
+        linear-gradient(180deg, #060b16 0%, #03060d 55%, #020409 100%);
+    }
+    .schedule-backdrop::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(251, 191, 36, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(circle at 50% 30%, black 20%, transparent 82%);
+      -webkit-mask-image: radial-gradient(circle at 50% 30%, black 20%, transparent 82%);
+    }
+    .clock-glow {
+      text-shadow:
+        0 0 18px rgba(255, 255, 255, 0.22),
+        0 0 52px rgba(251, 191, 36, 0.28),
+        0 18px 46px rgba(0, 0, 0, 0.9);
+      letter-spacing: -0.04em;
+    }
+    .amber-neon {
+      box-shadow:
+        0 0 24px -4px rgba(251, 191, 36, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+    .row-active {
+      background: linear-gradient(90deg, rgba(251, 191, 36, 0.18) 0%, rgba(251, 146, 60, 0.08) 45%, rgba(255, 255, 255, 0.03) 100%);
+      border-color: rgba(251, 191, 36, 0.72) !important;
+      box-shadow:
+        0 0 28px -8px rgba(251, 191, 36, 0.38),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+    @keyframes check-pop {
+      0% { transform: scale(0.8); }
+      60% { transform: scale(1.16); }
+      100% { transform: scale(1); }
+    }
+    .check-pop { animation: check-pop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .hidden-view { display: none !important; }
+    body.immersive-mode header { display: none !important; }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+  <div id="bgLayer" class="bg-layer hidden-view"></div>
+  <div id="scheduleBackdrop" class="schedule-backdrop"></div>
+  <div class="fixed inset-0 z-0 pointer-events-none cyber-grid"></div>
+  <div class="fixed inset-0 z-0 pointer-events-none bg-[radial-gradient(circle_at_12%_12%,rgba(251,191,36,0.16),transparent_38%),radial-gradient(circle_at_88%_18%,rgba(56,189,248,0.12),transparent_40%),radial-gradient(circle_at_80%_85%,rgba(16,185,129,0.13),transparent_45%)]"></div>
+  <div class="fixed inset-0 z-0 pointer-events-none bg-gradient-to-b from-slate-950/30 via-slate-950/20 to-slate-950/80"></div>
+
+  <div class="relative z-10 min-h-[100dvh] flex flex-col">
+
+    <header class="sticky top-0 z-30 bg-[#050812]/80 border-b border-white/15 backdrop-blur-2xl shadow-[0_10px_30px_-10px_rgba(0,0,0,0.8)]">
+      <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <svg viewBox="0 0 200 200" class="w-8 h-8 shrink-0 drop-shadow-[0_0_12px_rgba(52,211,153,0.4)]" aria-label="合格Scheduleアイコン">
+            <defs>
+              <linearGradient id="logoBg3" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#0f172a" />
+                <stop offset="100%" stop-color="#020617" />
+              </linearGradient>
+              <linearGradient id="logoCheck3" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#34d399" />
+                <stop offset="100%" stop-color="#fbbf24" />
+              </linearGradient>
+            </defs>
+            <rect x="8" y="8" width="184" height="184" rx="44" fill="url(#logoBg3)" stroke="rgba(255,255,255,0.18)" stroke-width="6" />
+            <path d="M150 74 A 58 58 0 1 0 158 106" fill="none" stroke="#ffffff" stroke-width="14" stroke-linecap="round" />
+            <path d="M74 102 L98 126 L160 54" fill="none" stroke="url(#logoCheck3)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="text-sm sm:text-base font-extrabold tracking-tight text-white drop-shadow">合格<span class="bg-gradient-to-r from-amber-300 to-orange-400 bg-clip-text text-transparent">Schedule</span></span>
+        </div>
+
+        <div class="inline-flex bg-slate-950/70 p-1 rounded-2xl border border-white/15 shadow-inner">
+          <button id="btnSchedule" type="button" class="px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all">スケジュール</button>
+          <button id="btnClock" type="button" class="px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all">時計モード</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <button id="btnReset" type="button" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-200 font-bold transition-colors">
+            元の時刻に戻す
+          </button>
+          <button id="btnFullscreen" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-slate-200 font-bold transition-colors">
+            全画面
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="scheduleView" class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 space-y-4 pb-16">
+      <section class="glass-panel rounded-3xl p-3 sm:p-4 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap gap-1.5" id="scheduleTabs">
+            <button type="button" data-sched="winter" class="sched-tab px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-extrabold transition-all">冬休みver.</button>
+            <button type="button" data-sched="weekday1520" class="sched-tab px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-extrabold transition-all">平日15:20下校</button>
+            <button type="button" data-sched="weekday1620" class="sched-tab px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-extrabold transition-all">平日16:20下校</button>
+            <button type="button" data-sched="holiday" class="sched-tab px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-extrabold transition-all">休日ver.</button>
+          </div>
+          <div id="schedTotalBadge" class="text-xs font-mono font-bold text-amber-300 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-400/30">
+            total study time: --
+          </div>
+        </div>
+      </section>
+
+      <section class="glass-panel rounded-3xl p-4 sm:p-5 shadow-2xl space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-400 mb-1">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              <span id="timeSourceLabel">現在時刻</span>
+              <span id="dateLabel" class="text-slate-500 font-mono">----.--.--</span>
+            </div>
+            <div id="scheduleClockText" class="text-3xl sm:text-4xl font-mono font-bold text-white tracking-tight">--:--</div>
+          </div>
+          <div id="activeSummary" class="px-3.5 py-2 rounded-2xl bg-amber-500/15 border border-amber-400/35 text-xs sm:text-sm font-bold text-amber-100">
+            読み込み中...
+          </div>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+        <section class="lg:col-span-2 glass-panel rounded-3xl overflow-hidden shadow-2xl">
+          <div class="px-4 sm:px-5 py-3.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 id="schedHeading" class="text-sm sm:text-base font-extrabold text-white">本日のスケジュール（チェック式）</h2>
+              <p class="text-[11px] sm:text-xs text-slate-400">チェックで完了＆後続をシフト（再クリックで未完了に戻せます・13:10〜13:30は除外）</p>
+            </div>
+            <div class="text-right">
+              <div id="progressText" class="text-xs font-mono font-bold text-amber-300">0 / 0 完了</div>
+              <div class="w-28 sm:w-36 h-2 rounded-full bg-white/10 overflow-hidden mt-1">
+                <div id="progressBar" class="h-full bg-gradient-to-r from-emerald-400 to-amber-300 transition-all duration-300" style="width: 0%;"></div>
+              </div>
+            </div>
+          </div>
+          <div id="slotList" class="p-3 sm:p-4 space-y-2"></div>
+        </section>
+
+        <aside class="glass-panel rounded-3xl p-4 sm:p-5 shadow-2xl space-y-4 text-xs">
+          <div class="space-y-2">
+            <h3 class="text-sm font-extrabold text-white">total study time 目安</h3>
+            <div class="space-y-1.5">
+              <div class="flex justify-between py-1.5 border-b border-white/10"><span class="text-slate-300">平日15:20下校</span><span class="font-mono font-bold text-amber-300">4時間10分</span></div>
+              <div class="flex justify-between py-1.5 border-b border-white/10"><span class="text-slate-300">平日16:20下校</span><span class="font-mono font-bold text-amber-300">4時間</span></div>
+              <div class="flex justify-between py-1.5 border-b border-white/10"><span class="text-slate-300">休日</span><span class="font-mono font-bold text-amber-300">約10時間</span></div>
+              <div class="flex justify-between py-1.5"><span class="text-slate-300">冬休み</span><span class="font-mono font-bold text-amber-300">約12時間30分</span></div>
+            </div>
+            <h4 class="text-xs font-extrabold text-slate-300 pt-2">塾を除く場合</h4>
+            <div class="space-y-1.5">
+              <div class="flex justify-between py-1 border-b border-white/10"><span class="text-slate-400">平日15:20下校</span><span class="font-mono font-bold text-emerald-300">1時間30分</span></div>
+              <div class="flex justify-between py-1 border-b border-white/10"><span class="text-slate-400">平日16:20下校</span><span class="font-mono font-bold text-emerald-300">1時間30分</span></div>
+              <div class="flex justify-between py-1 border-b border-white/10"><span class="text-slate-400">休日</span><span class="font-mono font-bold text-slate-400">塾なし</span></div>
+              <div class="flex justify-between py-1"><span class="text-slate-400">冬休み</span><span class="font-mono font-bold text-emerald-300">約7時間30分</span></div>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-white/10 space-y-2">
+            <h3 class="text-sm font-extrabold text-white">JSONバックアップ / 復元</h3>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btnExportJson" type="button" class="py-2 px-2.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 text-white font-bold transition-colors">
+                JSON書き出し
+              </button>
+              <label class="py-2 px-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 font-bold text-center cursor-pointer transition-colors">
+                JSON復元
+                <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" />
+              </label>
+            </div>
+            <textarea id="jsonArea" rows="3" placeholder="JSONを貼り付けて直接復元もできます" class="w-full rounded-xl bg-slate-950/70 border border-white/15 p-2 font-mono text-[11px] text-slate-200 focus:outline-none focus:border-amber-400"></textarea>
+            <button id="btnApplyJsonText" type="button" class="w-full py-1.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 text-slate-200 font-bold">
+              テキストから復元
+            </button>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <section id="clockView" class="hidden-view flex-1 relative flex items-center justify-center min-h-[calc(100dvh-64px)] px-4 py-16">
+      <button id="btnClockFullscreen" type="button" class="absolute top-4 left-4 sm:top-5 sm:left-6 z-20 glass-panel hover:bg-white/15 text-white rounded-full px-4 py-2 text-xs sm:text-sm font-bold shadow-2xl transition-colors">
+        全画面
+      </button>
+
+      <button id="btnExitImmersive" type="button" class="hidden-view fixed top-4 left-4 z-30 glass-panel px-3.5 py-2 rounded-full text-xs font-bold text-white hover:bg-white/15">
+        全画面を終了
+      </button>
+
+      <div class="text-center select-none z-10">
+        <div class="inline-flex items-baseline justify-center">
+          <div id="clockDigits" class="font-mono font-bold text-white clock-glow leading-none tracking-tight" style="font-size: clamp(64px, 18vw, 172px);">
+            --:--
+          </div>
+          <span id="clockSeconds" class="ml-2 sm:ml-4 font-mono font-semibold text-white/65 clock-glow leading-none" style="font-size: clamp(22px, 5.2vw, 48px);">00</span>
+        </div>
+        <div class="mt-3 flex items-center justify-center gap-2.5">
+          <div id="clockDateSub" class="text-sm sm:text-lg font-mono font-semibold tracking-widest text-slate-100/95">
+            ----.--.--
+          </div>
+          <span id="clockWeekdayBadge" class="inline-flex items-center justify-center px-2 py-0.5 rounded-md bg-white/90 text-slate-900 text-xs sm:text-sm font-extrabold leading-none shadow-lg">
+            -
+          </span>
+        </div>
+      </div>
+
+      <div class="fixed bottom-5 left-4 sm:left-6 z-20 flex flex-col items-start gap-2 max-w-[calc(100vw-11rem)]">
+        <div class="glass-panel rounded-full px-4 py-2 shadow-2xl flex items-center gap-2.5 max-w-full">
+          <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.85)] shrink-0"></span>
+          <span id="nextSlotTop" class="text-xs sm:text-sm font-bold text-white truncate">つぎ：--:--</span>
+        </div>
+        <div class="glass-panel rounded-full pl-3.5 pr-1.5 py-1.5 shadow-2xl flex items-center gap-2.5 max-w-full border border-emerald-400/25">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.85)] shrink-0"></span>
+          <span id="clockSlotText" class="text-xs sm:text-sm font-bold text-emerald-200 truncate">読み込み中...</span>
+          <button id="clockCheckBtn" type="button" title="完了/未完了を切替" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-white/25 bg-white/10 hover:bg-emerald-400 hover:text-slate-950 hover:border-emerald-300 text-white font-extrabold flex items-center justify-center shrink-0 transition-all active:scale-95 text-xs">
+            ✓
+          </button>
+        </div>
+      </div>
+
+      <div class="fixed bottom-5 right-4 sm:right-6 z-20 flex items-center gap-2">
+        <button id="btnBgSettings" type="button" class="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white rounded-full px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-extrabold shadow-[0_8px_24px_-4px_rgba(245,158,11,0.55)] transition-all">
+          背景・演出
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <aside id="bgDrawer" class="hidden-view fixed right-4 bottom-20 z-40 w-[min(340px,calc(100vw-2rem))] max-h-[78dvh] overflow-y-auto glass-panel rounded-3xl p-4 shadow-2xl space-y-3.5 text-xs">
+    <div class="flex items-center justify-between">
+      <h3 class="text-sm font-extrabold text-white">時計・背景画像設定</h3>
+      <button id="btnCloseDrawer" type="button" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 font-bold">✕</button>
+    </div>
+
+    <div class="space-y-2.5 pb-3 border-b border-white/10">
+      <div class="flex items-center justify-between gap-2">
+        <label for="clockFontSelect" class="text-slate-300 font-semibold">時計フォント</label>
+        <select id="clockFontSelect" class="bg-slate-900 text-white font-bold rounded-lg px-2 py-1 border border-white/15 focus:outline-none focus:border-amber-400">
+          <option value="mono">JetBrains Mono</option>
+          <option value="sans">Inter / Noto Sans JP</option>
+          <option value="orbitron">Orbitron</option>
+          <option value="mincho">Shippori Mincho</option>
+        </select>
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <label for="clockColorInput" class="text-slate-300 font-semibold">時計の文字色</label>
+        <input id="clockColorInput" type="color" value="#ffffff" class="w-10 h-7 rounded cursor-pointer bg-transparent border border-white/20" />
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <label for="accentColorInput" class="text-slate-300 font-semibold">アクセント色（日付・バッジ）</label>
+        <input id="accentColorInput" type="color" value="#fbbf24" class="w-10 h-7 rounded cursor-pointer bg-transparent border border-white/20" />
+      </div>
+    </div>
+
+    <div class="space-y-1.5">
+      <label class="block text-slate-300 font-semibold">画像をアップロード</label>
+      <label class="block text-center w-full py-2 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 font-bold cursor-pointer transition-colors">
+        画像ファイルを選択
+        <input id="bgFileInput" type="file" accept="image/*" class="hidden" />
+      </label>
+    </div>
+
+    <div class="space-y-1.5">
+      <span class="block text-slate-300 font-semibold">プリセット</span>
+      <div class="grid grid-cols-4 gap-1.5">
+        <button type="button" data-preset="sunset" class="py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/15 border border-white/10 text-slate-200 font-bold">夕焼け</button>
+        <button type="button" data-preset="aurora" class="py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/15 border border-white/10 text-slate-200 font-bold">オーロラ</button>
+        <button type="button" data-preset="midnight" class="py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/15 border border-white/10 text-slate-200 font-bold">深夜</button>
+        <button type="button" id="btnClearBg" class="py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/30 text-rose-200 font-bold">解除</button>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between gap-2 pt-1 border-t border-white/10">
+      <label for="bgFitSelect" class="text-slate-300 font-semibold">表示方法</label>
+      <select id="bgFitSelect" class="bg-slate-900 text-white font-bold rounded-lg px-2 py-1 border border-white/15 focus:outline-none focus:border-amber-400">
+        <option value="cover">Cover</option>
+        <option value="contain">Contain</option>
+        <option value="100% 100%">引き伸ばし</option>
+      </select>
+    </div>
+
+    <div class="space-y-2.5">
+      <div>
+        <div class="flex justify-between text-slate-300 mb-1">
+          <span>不透明度</span>
+          <span id="lblOpacity" class="font-mono font-bold text-amber-300">45%</span>
+        </div>
+        <input id="bgOpacity" type="range" min="0" max="1" step="0.05" value="0.45" class="w-full accent-amber-400" />
+      </div>
+      <div>
+        <div class="flex justify-between text-slate-300 mb-1">
+          <span>ぼかし</span>
+          <span id="lblBlur" class="font-mono font-bold text-amber-300">0px</span>
+        </div>
+        <input id="bgBlur" type="range" min="0" max="20" step="1" value="0" class="w-full accent-amber-400" />
+      </div>
+      <div>
+        <div class="flex justify-between text-slate-300 mb-1">
+          <span>明るさ</span>
+          <span id="lblBright" class="font-mono font-bold text-amber-300">80%</span>
+        </div>
+        <input id="bgBright" type="range" min="0.2" max="1.4" step="0.05" value="0.8" class="w-full accent-amber-400" />
+      </div>
+    </div>
+  </aside>
+
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900/95 border border-emerald-400/40 text-emerald-200 text-xs sm:text-sm font-bold shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200 whitespace-nowrap">
+    通知
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'gokaku_schedule_app_v3';
+
+    const PRESETS = {
+      sunset: 'linear-gradient(135deg, #ff7e5f 0%, #feb47b 35%, #2c1e3e 100%)',
+      aurora: 'linear-gradient(135deg, #0f2027 0%, #203a43 45%, #2c5364 75%, #10b981 100%)',
+      midnight: 'radial-gradient(circle at 20% 20%, #1e293b 0%, #090d16 65%, #02040a 100%)'
+    };
+
+    const CLOCK_FONTS = {
+      mono: '"JetBrains Mono", monospace',
+      sans: '"Inter", "Noto Sans JP", sans-serif',
+      orbitron: '"Orbitron", sans-serif',
+      mincho: '"Shippori Mincho", serif'
+    };
+
+    const SCHEDULES = {
+      winter: {
+        label: '冬休みver.',
+        totalLabel: '約12時間30分',
+        slots: [
+          { id: 'w1', start: 330, end: 390, title: '起床', locked: true },
+          { id: 'w2', start: 390, end: 440, title: '過去問(数学)', locked: false },
+          { id: 'w3', start: 440, end: 460, title: '採点', locked: false },
+          { id: 'w4', start: 460, end: 500, title: '過去問(英語)', locked: false },
+          { id: 'w5', start: 500, end: 510, title: '採点', locked: false },
+          { id: 'w6', start: 510, end: 790, title: '塾', locked: true },
+          { id: 'w7', start: 810, end: 820, title: '帰宅', locked: true },
+          { id: 'w8', start: 820, end: 880, title: 'ご飯・仮眠', locked: true },
+          { id: 'w9', start: 880, end: 930, title: '過去問(国語)', locked: false },
+          { id: 'w10', start: 930, end: 990, title: '採点・誤答の練習', locked: false },
+          { id: 'w11', start: 990, end: 1040, title: '過去問(数学)', locked: false },
+          { id: 'w12', start: 1040, end: 1060, title: '採点', locked: false },
+          { id: 'w13', start: 1060, end: 1110, title: '過去問(国語)', locked: false },
+          { id: 'w14', start: 1110, end: 1140, title: '採点', locked: false },
+          { id: 'w15', start: 1140, end: 1200, title: 'ご飯・お風呂', locked: true },
+          { id: 'w16', start: 1200, end: 1240, title: '過去問(英語)', locked: false },
+          { id: 'w17', start: 1240, end: 1260, title: '採点', locked: false },
+          { id: 'w18', start: 1260, end: 1350, title: '問題演習・リスニングか英単語', locked: true },
+          { id: 'w19', start: 1350, end: 1440, title: '就寝', locked: true }
+        ]
+      },
+      weekday1520: {
+        label: '平日15:20下校',
+        totalLabel: '4時間10分',
+        slots: [
+          { id: 'p1_1', start: 330, end: 370, title: '起床', locked: true },
+          { id: 'p1_2', start: 370, end: 410, title: '過去問(英語)', locked: false },
+          { id: 'p1_3', start: 410, end: 450, title: '採点', locked: false },
+          { id: 'p1_4', start: 450, end: 980, title: '学校', locked: true },
+          { id: 'p1_5', start: 980, end: 1010, title: '帰宅・仮眠', locked: true },
+          { id: 'p1_6', start: 1010, end: 1020, title: '起床', locked: true },
+          { id: 'p1_7', start: 1020, end: 1070, title: '過去問(数学か国語)', locked: false },
+          { id: 'p1_8', start: 1070, end: 1140, title: 'お風呂・ご飯', locked: true },
+          { id: 'p1_9', start: 1140, end: 1290, title: '塾', locked: true },
+          { id: 'p1_10', start: 1290, end: 1320, title: '帰宅', locked: true },
+          { id: 'p1_10b', start: 1320, end: 1350, title: '就寝準備', locked: true },
+          { id: 'p1_11', start: 1350, end: 1440, title: '就寝', locked: true }
+        ]
+      },
+      weekday1620: {
+        label: '平日16:20下校',
+        totalLabel: '4時間',
+        slots: [
+          { id: 'p2_1', start: 330, end: 370, title: '起床', locked: true },
+          { id: 'p2_2', start: 370, end: 410, title: '過去問(英語)', locked: false },
+          { id: 'p2_3', start: 410, end: 450, title: '採点', locked: false },
+          { id: 'p2_4', start: 450, end: 1020, title: '学校', locked: true },
+          { id: 'p2_5', start: 1020, end: 1045, title: '帰宅', locked: true },
+          { id: 'p2_6', start: 1045, end: 1095, title: '過去問(数学か国語)', locked: false },
+          { id: 'p2_7', start: 1095, end: 1140, title: 'お風呂・ご飯', locked: true },
+          { id: 'p2_8', start: 1140, end: 1290, title: '塾', locked: true },
+          { id: 'p2_9', start: 1290, end: 1320, title: '帰宅', locked: true },
+          { id: 'p2_9b', start: 1320, end: 1350, title: '就寝準備', locked: true },
+          { id: 'p2_10', start: 1350, end: 1440, title: '就寝', locked: true }
+        ]
+      },
+      holiday: {
+        label: '休日ver.',
+        totalLabel: '約10時間',
+        slots: [
+          { id: 'h1', start: 330, end: 390, title: '起床', locked: true },
+          { id: 'h2', start: 390, end: 440, title: '過去問(国語)', locked: false },
+          { id: 'h3', start: 440, end: 460, title: '採点', locked: false },
+          { id: 'h4', start: 460, end: 510, title: '過去問(数学)', locked: false },
+          { id: 'h5', start: 510, end: 530, title: '採点', locked: false },
+          { id: 'h6', start: 530, end: 570, title: '過去問(英語)', locked: false },
+          { id: 'h7', start: 570, end: 590, title: '採点', locked: false },
+          { id: 'h8', start: 590, end: 660, title: '誤答の練習', locked: false },
+          { id: 'h9', start: 660, end: 720, title: '単語帳・問題演習', locked: true },
+          { id: 'h10', start: 720, end: 780, title: 'ご飯・休憩', locked: true },
+          { id: 'h11', start: 780, end: 830, title: '過去問(国語)', locked: false },
+          { id: 'h12', start: 830, end: 850, title: '採点', locked: false },
+          { id: 'h13', start: 850, end: 900, title: '過去問(数学)', locked: false },
+          { id: 'h14', start: 900, end: 920, title: '採点', locked: false },
+          { id: 'h15', start: 920, end: 960, title: '過去問(英語)', locked: false },
+          { id: 'h16', start: 960, end: 1030, title: '採点・休憩', locked: false },
+          { id: 'h17', start: 1030, end: 1140, title: 'リスニング・誤答の練習', locked: true },
+          { id: 'h18', start: 1140, end: 1200, title: 'ご飯・風呂', locked: true },
+          { id: 'h19', start: 1200, end: 1320, title: '問題演習', locked: true },
+          { id: 'h20', start: 1320, end: 1440, title: '就寝', locked: true }
+        ]
+      }
+    };
+
+    const DEFAULT_BG = {
+      dataUrl: '',
+      preset: 'midnight',
+      fit: 'cover',
+      opacity: 0.45,
+      blur: 0,
+      brightness: 0.8
+    };
+
+    const DEFAULT_CLOCK = {
+      font: 'mono',
+      color: '#ffffff',
+      accent: '#fbbf24'
+    };
+
+    let state = loadState();
+    let toastTimer = null;
+    let lastAutoSimTime = '';
+    let pinnedSlotId = '';
+    let checkGlowTimer = null;
+    let checkGlowSlotId = '';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            scheduleKey: SCHEDULES[parsed.scheduleKey] ? parsed.scheduleKey : 'winter',
+            doneBySched: parsed.doneBySched || {},
+            overridesBySched: parsed.overridesBySched || {},
+            simTime: parsed.simTime || '',
+            view: parsed.view || 'schedule',
+            bg: { ...DEFAULT_BG, ...(parsed.bg || {}) },
+            clock: { ...DEFAULT_CLOCK, ...(parsed.clock || {}) }
+          };
+        }
+      } catch (_) {}
+      return {
+        scheduleKey: 'winter',
+        doneBySched: {},
+        overridesBySched: {},
+        simTime: '',
+        view: 'schedule',
+        bg: { ...DEFAULT_BG },
+        clock: { ...DEFAULT_CLOCK }
+      };
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0');
+        el.classList.remove('opacity-100');
+      }, 2200);
+    }
+
+    function fmt(min) {
+      const m = ((min % 1440) + 1440) % 1440;
+      return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    }
+
+    function getNowMin() {
+      const d = new Date();
+      return d.getHours() * 60 + d.getMinutes();
+    }
+
+    function getDateStr() {
+      const d = new Date();
+      return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getDoneIds() {
+      return state.doneBySched[state.scheduleKey] || [];
+    }
+
+    function setDoneIds(ids) {
+      state.doneBySched[state.scheduleKey] = ids;
+    }
+
+    function getOverrides() {
+      return state.overridesBySched[state.scheduleKey] || {};
+    }
+
+    function getEffectiveSlots() {
+      const base = SCHEDULES[state.scheduleKey].slots;
+      const ovs = getOverrides();
+      const slots = base.map(s => {
+        const ov = ovs[s.id];
+        return {
+          ...s,
+          start: (!s.locked && ov) ? ov.start : s.start,
+          end: (!s.locked && ov) ? ov.end : s.end,
+          isShifted: Boolean(!s.locked && ov),
+          autoFill: false
+        };
+      }).sort((a, b) => a.start - b.start);
+
+      const filled = [];
+      for (let i = 0; i < slots.length; i++) {
+        const cur = slots[i];
+        filled.push(cur);
+        const next = slots[i + 1];
+        if (next && cur.end < next.start) {
+          const gap = next.start - cur.end;
+          if (gap >= 5 && !(cur.end >= 790 && next.start <= 810)) {
+            filled.push({
+              id: `autofill_${cur.id}_${next.id}`,
+              start: cur.end,
+              end: next.start,
+              title: '問題演習',
+              locked: false,
+              isShifted: false,
+              autoFill: true
+            });
+          }
+        }
+      }
+      return filled;
+    }
+
+    function cascadeFromSlot(slotId, actualEndMin) {
+      const list = getEffectiveSlots();
+      const idx = list.findIndex(s => s.id === slotId);
+      if (idx === -1) return;
+
+      const ovs = { ...getOverrides() };
+      const target = list[idx];
+      if (!target.locked && !target.autoFill) {
+        const newEnd = Math.max(target.start + 1, actualEndMin);
+        ovs[target.id] = { start: target.start, end: newEnd };
+        list[idx].end = newEnd;
+      }
+
+      let cursor = actualEndMin;
+      for (let i = idx + 1; i < list.length; i++) {
+        const item = list[i];
+        if (item.locked || item.autoFill) break;
+        const dur = Math.max(5, item.end - item.start);
+        const nextStart = cursor;
+        const nextEnd = nextStart + dur;
+        const hitsLocked = list.some(lk => lk.locked && nextStart < lk.end && nextEnd > lk.start);
+        if (hitsLocked) break;
+        ovs[item.id] = { start: nextStart, end: nextEnd };
+        list[i].start = nextStart;
+        list[i].end = nextEnd;
+        cursor = nextEnd;
+      }
+
+      state.overridesBySched[state.scheduleKey] = ovs;
+      const doneIds = getDoneIds();
+      if (!doneIds.includes(slotId)) setDoneIds([...doneIds, slotId]);
+      pinnedSlotId = '';
+
+      checkGlowSlotId = slotId;
+      clearTimeout(checkGlowTimer);
+      checkGlowTimer = setTimeout(() => {
+        checkGlowSlotId = '';
+        render();
+      }, 1000);
+
+      if (target.autoFill || target.locked) {
+        pinnedSlotId = slotId;
+      } else {
+        const tempSlots = getEffectiveSlots();
+        const tempDone = getDoneIds();
+        const tempDoneIdx = tempSlots.findIndex(s => s.id === slotId);
+        const nextTarget = tempSlots
+          .slice(tempDoneIdx + 1)
+          .find(s => !tempDone.includes(s.id));
+
+        pinnedSlotId = nextTarget ? nextTarget.id : '';
+      }
+
+      saveState();
+      render();
+
+      const updatedSlots = getEffectiveSlots();
+      const updatedDone = getDoneIds();
+      const doneIdx = updatedSlots.findIndex(s => s.id === slotId);
+      const nextUnfinished = updatedSlots
+        .slice(doneIdx + 1)
+        .find(s => !updatedDone.includes(s.id));
+      if (target.autoFill || target.locked) {
+        showToast(`${target.title} を完了しました（固定表示）`);
+      } else if (nextUnfinished) {
+        showToast(`${target.title} 完了 → 次：${nextUnfinished.title}`);
+      } else {
+        showToast(`${target.title} を完了しました`);
+      }
+    }
+
+    function toggleSlotDone(slotId, slotTitle) {
+      const doneIds = getDoneIds();
+      if (doneIds.includes(slotId)) {
+        setDoneIds(doneIds.filter(id => id !== slotId));
+        const ovs = { ...getOverrides() };
+        delete ovs[slotId];
+        state.overridesBySched[state.scheduleKey] = ovs;
+        if (state.simTime && state.simTime === lastAutoSimTime) {
+          state.simTime = '';
+          lastAutoSimTime = '';
+        }
+        pinnedSlotId = slotId;
+        saveState();
+        render();
+        showToast(`${slotTitle} を未完了に戻しました`);
+      } else {
+        cascadeFromSlot(slotId, getNowMin());
+      }
+    }
+
+    function applyAppearance() {
+      const bg = { ...DEFAULT_BG, ...(state.bg || {}) };
+      const layer = document.getElementById('bgLayer');
+      if (bg.dataUrl) {
+        layer.style.backgroundImage = `url("${bg.dataUrl}")`;
+      } else if (bg.preset && PRESETS[bg.preset]) {
+        layer.style.backgroundImage = PRESETS[bg.preset];
+      } else {
+        layer.style.backgroundImage = 'none';
+      }
+      layer.style.backgroundSize = bg.fit || 'cover';
+      layer.style.opacity = String(bg.opacity);
+      layer.style.filter = `blur(${bg.blur}px) brightness(${bg.brightness})`;
+
+      document.getElementById('bgFitSelect').value = bg.fit || 'cover';
+      document.getElementById('bgOpacity').value = String(bg.opacity);
+      document.getElementById('lblOpacity').textContent = `${Math.round(bg.opacity * 100)}%`;
+      document.getElementById('bgBlur').value = String(bg.blur);
+      document.getElementById('lblBlur').textContent = `${bg.blur}px`;
+      document.getElementById('bgBright').value = String(bg.brightness);
+      document.getElementById('lblBright').textContent = `${Math.round(bg.brightness * 100)}%`;
+
+      const clk = { ...DEFAULT_CLOCK, ...(state.clock || {}) };
+      const digitsEl = document.getElementById('clockDigits');
+      const secEl = document.getElementById('clockSeconds');
+      const dateSubEl = document.getElementById('clockDateSub');
+
+      digitsEl.style.fontFamily = CLOCK_FONTS[clk.font] || CLOCK_FONTS.mono;
+      digitsEl.style.color = clk.color || '#ffffff';
+      if (secEl) {
+        secEl.style.fontFamily = CLOCK_FONTS[clk.font] || CLOCK_FONTS.mono;
+        secEl.style.color = clk.color || '#ffffff';
+      }
+      dateSubEl.style.color = clk.accent || '#f8fafc';
+
+      document.getElementById('clockFontSelect').value = clk.font || 'mono';
+      document.getElementById('clockColorInput').value = clk.color || '#ffffff';
+      document.getElementById('accentColorInput').value = clk.accent || '#fbbf24';
+    }
+
+    function render() {
+      const nowMin = getNowMin();
+      const dateStr = getDateStr();
+      const sched = SCHEDULES[state.scheduleKey];
+      const slots = getEffectiveSlots();
+      const doneIds = getDoneIds();
+
+      const activeIdx = slots.findIndex(s => nowMin >= s.start && nowMin < s.end);
+      const fallbackIdx = activeIdx !== -1 ? activeIdx : slots.findIndex(s => nowMin < s.start);
+      const isAfterAllSlots = fallbackIdx === -1;
+      const pinnedIdx = pinnedSlotId ? slots.findIndex(s => s.id === pinnedSlotId) : -1;
+      const active = pinnedIdx !== -1
+        ? slots[pinnedIdx]
+        : (!isAfterAllSlots ? slots[fallbackIdx] : slots[slots.length - 1]);
+      let next = null;
+      if (pinnedIdx !== -1) {
+        next = slots.slice(pinnedIdx + 1).find(s => !doneIds.includes(s.id))
+          || slots[pinnedIdx + 1]
+          || null;
+      } else if (!isAfterAllSlots) {
+        const startSearch = activeIdx !== -1 ? activeIdx + 1 : fallbackIdx;
+        next = slots.slice(startSearch).find(s => !doneIds.includes(s.id))
+          || slots[fallbackIdx + 1]
+          || null;
+      }
+
+      document.querySelectorAll('.sched-tab').forEach(btn => {
+        const isSel = btn.dataset.sched === state.scheduleKey;
+        btn.className = isSel
+          ? 'sched-tab px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 text-slate-950 amber-neon transition-all'
+          : 'sched-tab px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold bg-white/[0.05] text-slate-300 border border-white/10 hover:bg-white/[0.12] hover:text-white transition-all';
+      });
+      document.getElementById('schedHeading').textContent = `${sched.label} スケジュール（チェック式）`;
+      document.getElementById('schedTotalBadge').textContent = `total study time: ${sched.totalLabel}`;
+
+      const isClock = state.view === 'clock';
+      document.getElementById('scheduleView').classList.toggle('hidden-view', isClock);
+      document.getElementById('clockView').classList.toggle('hidden-view', !isClock);
+      // スケジュール画面では写真・プリセット背景を隠して専用の幾何学オーロラ背景を表示
+      document.getElementById('bgLayer').classList.toggle('hidden-view', !isClock);
+      document.getElementById('scheduleBackdrop').classList.toggle('hidden-view', isClock);
+      document.getElementById('btnSchedule').className = !isClock
+        ? 'px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-amber-300 to-orange-400 text-slate-950 amber-neon transition-all'
+        : 'px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:text-white transition-all';
+      document.getElementById('btnClock').className = isClock
+        ? 'px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-white to-slate-200 text-slate-950 shadow-[0_0_20px_-4px_rgba(255,255,255,0.45)] transition-all'
+        : 'px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:text-white transition-all';
+      document.getElementById('btnFullscreen').classList.toggle('hidden-view', !isClock);
+
+      const timeStr = fmt(nowMin);
+      const nowDate = new Date();
+      const secStr = String(nowDate.getSeconds()).padStart(2, '0');
+      const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+      const weekdayStr = weekdays[nowDate.getDay()];
+      document.getElementById('scheduleClockText').textContent = timeStr;
+      document.getElementById('clockDigits').textContent = timeStr;
+      const secEl = document.getElementById('clockSeconds');
+      if (secEl) secEl.textContent = secStr;
+      document.getElementById('dateLabel').textContent = dateStr;
+      document.getElementById('clockDateSub').textContent = dateStr;
+      const wdEl = document.getElementById('clockWeekdayBadge');
+      if (wdEl) wdEl.textContent = weekdayStr;
+      document.getElementById('timeSourceLabel').textContent = '現在時刻';
+
+      document.getElementById('activeSummary').textContent = active
+        ? (isAfterAllSlots ? `本日の予定は終了（最終：${active.title}）` : `いま：${fmt(active.start)}〜${fmt(active.end)} ${active.title}`)
+        : '本日の予定は終了';
+
+      const checkable = slots;
+      const doneCount = checkable.filter(s => doneIds.includes(s.id)).length;
+      const pct = checkable.length ? Math.round((doneCount / checkable.length) * 100) : 0;
+      document.getElementById('progressText').textContent = `${doneCount} / ${checkable.length} 完了 (${pct}%)`;
+      document.getElementById('progressBar').style.width = `${pct}%`;
+
+      const listEl = document.getElementById('slotList');
+      listEl.innerHTML = '';
+      for (const s of slots) {
+        const done = doneIds.includes(s.id);
+        const isCurrent = active && active.id === s.id;
+        const dur = s.end - s.start;
+        const row = document.createElement('div');
+        row.className = [
+          'flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl border transition-all duration-200 hover:translate-x-1',
+          isCurrent ? 'row-active ring-1 ring-amber-400/40' : 'border-white/10 hover:border-white/25 hover:bg-white/[0.06]',
+          s.locked ? 'border-l-4 border-l-amber-400 bg-white/[0.04]' : (s.autoFill ? 'border-l-4 border-l-sky-400 bg-sky-500/10' : 'border-l-4 border-l-emerald-400 bg-white/[0.03]'),
+          done ? 'opacity-60' : ''
+        ].join(' ');
+
+        const left = document.createElement('div');
+        left.className = 'flex items-center gap-3 min-w-0 flex-1';
+
+        const label = document.createElement('label');
+        label.className = 'relative inline-flex items-center justify-center w-9 h-9 rounded-xl cursor-pointer shrink-0 select-none';
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.checked = done;
+        input.className = 'sr-only';
+        const box = document.createElement('span');
+        box.className = [
+          'w-6 h-6 rounded-lg border-2 flex items-center justify-center text-xs font-extrabold transition-all',
+          done ? 'bg-emerald-400 border-emerald-300 text-slate-950 check-pop' : 'bg-slate-900/80 border-white/30 text-transparent hover:border-amber-300'
+        ].join(' ');
+        box.textContent = '✓';
+        input.addEventListener('change', () => toggleSlotDone(s.id, s.title));
+        label.appendChild(input);
+        label.appendChild(box);
+        left.appendChild(label);
+
+        const textWrap = document.createElement('div');
+        textWrap.className = 'min-w-0';
+        textWrap.innerHTML = `
+          <div class="flex items-center flex-wrap gap-1.5 sm:gap-2">
+            <span class="font-mono font-bold text-xs sm:text-sm ${s.isShifted ? 'text-amber-300' : 'text-white'}">${fmt(s.start)}〜${fmt(s.end)}</span>
+            <span class="font-bold text-xs sm:text-sm ${done ? 'line-through text-slate-400' : 'text-white'}">${s.title}</span>
+            <span class="text-[11px] font-mono text-slate-400">${dur}分</span>
+            ${isCurrent ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-amber-400 text-slate-950">いま</span>' : ''}
+            ${s.locked ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-400/20 text-amber-200 border border-amber-400/35">固定枠</span>' : ''}
+            ${s.autoFill ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-400/20 text-sky-200 border border-sky-400/35">自動補完</span>' : ''}
+            ${s.isShifted ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-violet-400/20 text-violet-200 border border-violet-400/35">シフト済</span>' : ''}
+          </div>
+        `;
+        left.appendChild(textWrap);
+        row.appendChild(left);
+
+        const right = document.createElement('span');
+        right.className = done
+          ? 'text-xs font-bold text-emerald-300 shrink-0'
+          : (s.autoFill ? 'text-xs font-semibold text-sky-300 shrink-0' : 'text-xs font-semibold text-slate-400 shrink-0');
+        right.textContent = done ? '完了' : (s.autoFill ? '自動補完' : '未完了');
+        row.appendChild(right);
+        listEl.appendChild(row);
+      }
+
+      const remainMin = next ? Math.max(0, next.start - nowMin) : 0;
+      document.getElementById('nextSlotTop').textContent = next
+        ? `つぎ：${fmt(next.start)} ${next.title} (あと ${remainMin} 分)`
+        : 'つぎ：本日の予定終了';
+
+      const doneStudyMin = slots
+        .filter(s => doneIds.includes(s.id) && !s.locked)
+        .reduce((acc, s) => acc + Math.max(0, s.end - s.start), 0);
+
+      if (active) {
+        const isDone = doneIds.includes(active.id);
+        const isGlowing = isDone && checkGlowSlotId === active.id;
+        const activeRemainMin = Math.max(0, active.end - nowMin);
+        document.getElementById('clockSlotText').textContent = isAfterAllSlots && pinnedIdx === -1
+          ? `本日の予定終了`
+          : `${active.title} ・ 残り ${activeRemainMin}分`;
+        const cBtn = document.getElementById('clockCheckBtn');
+        cBtn.disabled = Boolean(isAfterAllSlots && pinnedIdx === -1);
+        cBtn.classList.remove('check-pop');
+        if (isGlowing) {
+          void cBtn.offsetWidth;
+          cBtn.className = 'w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-emerald-300 bg-emerald-400 text-slate-950 font-extrabold flex items-center justify-center shrink-0 check-pop text-xs';
+        } else {
+          cBtn.className = 'w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-white/25 bg-white/10 hover:bg-emerald-400 hover:text-slate-950 hover:border-emerald-300 text-white font-extrabold flex items-center justify-center shrink-0 transition-all active:scale-95 text-xs';
+        }
+        cBtn.onclick = (e) => {
+          e.stopPropagation();
+          if (!(isAfterAllSlots && pinnedIdx === -1)) {
+            toggleSlotDone(active.id, active.title);
+          }
+        };
+      }
+    }
+
+    async function toggleFullscreen() {
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+          return;
+        }
+        if (document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen();
+          return;
+        }
+      } catch (_) {}
+      const nextImm = !document.body.classList.contains('immersive-mode');
+      document.body.classList.toggle('immersive-mode', nextImm);
+      document.getElementById('btnExitImmersive').classList.toggle('hidden-view', !nextImm);
+      showToast(nextImm ? '全画面表示にしました' : '全画面表示を終了しました');
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      const isFs = Boolean(document.fullscreenElement);
+      document.body.classList.toggle('immersive-mode', isFs);
+      document.getElementById('btnExitImmersive').classList.toggle('hidden-view', !isFs);
+    });
+
+    document.querySelectorAll('.sched-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.scheduleKey = btn.dataset.sched;
+        pinnedSlotId = '';
+        saveState();
+        render();
+      });
+    });
+    document.getElementById('btnSchedule').addEventListener('click', () => {
+      state.view = 'schedule';
+      saveState();
+      render();
+    });
+    document.getElementById('btnClock').addEventListener('click', () => {
+      state.view = 'clock';
+      saveState();
+      render();
+    });
+    document.getElementById('btnReset').addEventListener('click', () => {
+      setDoneIds([]);
+      state.overridesBySched[state.scheduleKey] = {};
+      state.simTime = '';
+      lastAutoSimTime = '';
+      pinnedSlotId = '';
+      saveState();
+      render();
+      showToast('元のスケジュール時刻に戻しました');
+    });
+    document.getElementById('btnFullscreen').addEventListener('click', toggleFullscreen);
+    document.getElementById('btnClockFullscreen').addEventListener('click', toggleFullscreen);
+    document.getElementById('btnExitImmersive').addEventListener('click', toggleFullscreen);
+
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      const jsonStr = JSON.stringify(state, null, 2);
+      document.getElementById('jsonArea').value = jsonStr;
+      try {
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `gokaku_schedule_${state.scheduleKey}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      } catch (_) {}
+      showToast('JSONバックアップを書き出しました');
+    });
+
+    function restoreFromJsonText(raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        state = {
+          scheduleKey: SCHEDULES[parsed.scheduleKey] ? parsed.scheduleKey : state.scheduleKey,
+          doneBySched: parsed.doneBySched || {},
+          overridesBySched: parsed.overridesBySched || {},
+          simTime: parsed.simTime || '',
+          view: parsed.view || 'schedule',
+          bg: { ...DEFAULT_BG, ...(parsed.bg || {}) },
+          clock: { ...DEFAULT_CLOCK, ...(parsed.clock || {}) }
+        };
+        saveState();
+        applyAppearance();
+        render();
+        showToast('JSONから復元しました');
+      } catch (_) {
+        showToast('JSONの形式が正しくありません');
+      }
+    }
+
+    document.getElementById('importJsonInput').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result || '');
+        document.getElementById('jsonArea').value = text;
+        restoreFromJsonText(text);
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btnApplyJsonText').addEventListener('click', () => {
+      const raw = document.getElementById('jsonArea').value.trim();
+      if (raw) restoreFromJsonText(raw);
+    });
+
+    const drawer = document.getElementById('bgDrawer');
+    document.getElementById('btnBgSettings').addEventListener('click', () => drawer.classList.toggle('hidden-view'));
+    document.getElementById('btnCloseDrawer').addEventListener('click', () => drawer.classList.add('hidden-view'));
+
+    document.getElementById('clockFontSelect').addEventListener('change', (e) => {
+      state.clock = { ...DEFAULT_CLOCK, ...state.clock, font: e.target.value };
+      saveState();
+      applyAppearance();
+    });
+    document.getElementById('clockColorInput').addEventListener('input', (e) => {
+      state.clock = { ...DEFAULT_CLOCK, ...state.clock, color: e.target.value };
+      saveState();
+      applyAppearance();
+    });
+    document.getElementById('accentColorInput').addEventListener('input', (e) => {
+      state.clock = { ...DEFAULT_CLOCK, ...state.clock, accent: e.target.value };
+      saveState();
+      applyAppearance();
+    });
+
+    document.getElementById('bgFileInput').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.bg = { ...DEFAULT_BG, ...state.bg, dataUrl: String(reader.result || ''), preset: '' };
+        saveState();
+        applyAppearance();
+        showToast('背景画像を保存しました');
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.bg = { ...DEFAULT_BG, ...state.bg, dataUrl: '', preset: btn.dataset.preset };
+        saveState();
+        applyAppearance();
+        showToast(`プリセット「${btn.textContent}」を適用しました`);
+      });
+    });
+    document.getElementById('btnClearBg').addEventListener('click', () => {
+      state.bg = { ...DEFAULT_BG, ...state.bg, dataUrl: '', preset: '' };
+      saveState();
+      applyAppearance();
+      showToast('背景画像を解除しました');
+    });
+    document.getElementById('bgFitSelect').addEventListener('change', (e) => {
+      state.bg = { ...DEFAULT_BG, ...state.bg, fit: e.target.value };
+      saveState();
+      applyAppearance();
+    });
+    ['bgOpacity', 'bgBlur', 'bgBright'].forEach(id => {
+      document.getElementById(id).addEventListener('input', (e) => {
+        const key = id === 'bgOpacity' ? 'opacity' : id === 'bgBlur' ? 'blur' : 'brightness';
+        state.bg = { ...DEFAULT_BG, ...state.bg, [key]: Number(e.target.value) };
+        saveState();
+        applyAppearance();
+      });
+    });
+
+    applyAppearance();
+    render();
+    setInterval(() => {
+      if (!state.simTime) render();
+    }, 1000);
+  </script>
+</body>
+</html>
